@@ -1,9 +1,19 @@
 import "./App.css";
-import { BrowserRouter, Routes, Route, Link, useParams } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+  useParams,
+  useLocation,
+} from "react-router-dom";
 import { useState } from "react";
 
 // ---- Logo ----
 import logoPic from "./assets/logo.png";
+
+import banner from "./assets/banner.jpeg";
+import bespoke from "./assets/bespoke.png";
 
 // ---- Kundan Images ----
 import k1 from "./assets/img13.jpeg";
@@ -62,10 +72,20 @@ import g3 from "./assets/img3.jpg";
 // ---- Category Thumbnails ----
 import catKundan from "./assets/cat-kundan.jpeg";
 import catMinimal from "./assets/kundan-necklace.webp";
-import catGifting from "./assets/kundan-necklace.webp";
+import catGifting from "./assets/bespoke.png";
 
-// ---------------------- ARRAYS ----------------------
-const kundanImages = [k1, k2, k3];
+// ---------------------- GLOBAL UNIQUE ID COUNTER ----------------------
+let globalId = 1;
+const getId = () => globalId++;
+
+// ---------------------- PRODUCT DATA WITH UNIQUE IDs ----------------------
+const kundanImages = [k1, k2, k3].map((img) => ({
+  id: getId(),
+  img,
+  title: "Kundan Collection",
+  price: 250,
+  desc: "Beautiful handcrafted Kundan jewellery.",
+}));
 
 const minimalProducts = [
   { img: m1, title: "Beaded Bracelet", price: 450, desc: "Lightweight daily wear set" },
@@ -79,12 +99,17 @@ const minimalProducts = [
   { img: m9, title: "Luxury Studs", price: 600, desc: "Simple and beautiful" },
   { img: m10, title: "Classic Set", price: 500, desc: "Minimal royal look" },
   { img: m11, title: "Chain Bracelet With Stud", price: 600, desc: "Beautiful gifting option" },
-  { img: m12, title: "Pearl & Pink Butterfly Set", price: 500, desc: "Lightweight & stylish" }
-];
+  { img: m12, title: "Pearl & Pink Butterfly Set", price: 500, desc: "Lightweight & stylish" },
+].map((p) => ({ ...p, id: getId() }));
 
-const giftingImages = [g1, g2, g3];
+const giftingImages = [g1, g2, g3].map((img) => ({
+  id: getId(),
+  img,
+  title: "Gift Item",
+  price: 199,
+  desc: "Premium gifting jewellery item.",
+}));
 
-// -------- Kundan Bangles --------
 const kundanBanglesProducts = [
   { img: kb1, title: "Kundan Bangle", price: 1200 },
   { img: kb2, title: "Kundan Bangle", price: 1200 },
@@ -97,11 +122,24 @@ const kundanBanglesProducts = [
   { img: kb9, title: "Kundan Bangle", price: 700 },
   { img: kb10, title: "Kundan Bangle", price: 700 },
   { img: kb11, title: "Kundan Bangle", price: 550 },
-  { img: kb12, title: "Kundan Bangle", price: 700 }
-];
+  { img: kb12, title: "Kundan Bangle", price: 700 },
+].map((p) => ({ ...p, id: getId(), desc: "Premium handcrafted Kundan bangle" }));
 
-// -------- Kundan Earrings Page (NEW) --------
-const kundanEarrings = [ke1, ke2, ke3, ke4, ke5, ke6];
+const kundanSetProducts = [ks1, ks2, ks3, ks4, ks5, ks6].map((img, i) => ({
+  id: getId(),
+  img,
+  title: `Kundan Set ${i + 1}`,
+  price: [1300, 1450, 1450, 1300, 1200, 1200][i],
+  desc: "Exquisite Kundan necklace set",
+}));
+
+const kundanEarringsProducts = [ke1, ke2, ke3, ke4, ke5, ke6].map((img, i) => ({
+  id: getId(),
+  img,
+  title: `Kundan Earrings ${i + 1}`,
+  price: [350, 400, 450, 500, 550, 450][i],
+  desc: "Elegant Kundan earrings",
+}));
 
 // ------------------- PRICE SETTINGS -------------------
 const taxPercent = 10;
@@ -138,34 +176,30 @@ function Footer() {
 
 // ------------------- PRODUCT DETAIL -------------------
 function ProductDetail() {
-  const { id } = useParams();
+  const { state } = useLocation();           // product passed via Link state
+  const { id: paramId } = useParams();       // fallback for direct URL access
   const [cartOpen, setCartOpen] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
-  const allProducts = [
-    ...kundanImages.map((img, i) => ({
-      img,
-      title: `Kundan Set ${i + 1}`,
-      price: 250,
-      desc: "Beautiful handcrafted Kundan jewellery."
-    })),
-    ...minimalProducts,
-    ...giftingImages.map((img, i) => ({
-      img,
-      title: `Gift Item ${i + 1}`,
-      price: 199,
-      desc: "Premium gifting jewellery item."
-    })),
-    ...kundanBanglesProducts
-  ];
+  // If product was passed via state → use it (recommended way)
+  // Otherwise try to find by id from all products
+  let product = state?.product;
 
-  const idx = Number(id) - 1;
-  const product = allProducts[idx] || {
-    img: kundanImages[0],
-    title: "Unknown Product",
-    price: 0,
-    desc: "No description available."
-  };
+  if (!product && paramId) {
+    const all = [
+      ...kundanImages,
+      ...minimalProducts,
+      ...giftingImages,
+      ...kundanBanglesProducts,
+      ...kundanSetProducts,
+      ...kundanEarringsProducts,
+    ];
+    product = all.find((p) => p.id === Number(paramId));
+  }
+
+  if (!product) {
+    return <div className="container">Product not found</div>;
+  }
 
   const taxAmount = (product.price * taxPercent) / 100;
   const discountAmount = (product.price * discountPercent) / 100;
@@ -179,27 +213,44 @@ function ProductDetail() {
         <div className="product-info">
           <h3>{product.title}</h3>
           <p className="price">Rs {product.price}</p>
-          <p className="description">{product.desc}</p>
-          <button className="buy-btn" onClick={() => setCartOpen(true)}>Add to Cart</button>
+          <p className="description">{product.desc || "No description available"}</p>
+          <button className="buy-btn" onClick={() => setCartOpen(true)}>
+            Add to Cart
+          </button>
         </div>
       </div>
 
+      {/* Cart Sidebar */}
       <div className={`cart-sidebar ${cartOpen ? "open" : ""}`}>
-        <button className="close-cart" onClick={() => setCartOpen(false)}>×</button>
+        <button className="close-cart" onClick={() => setCartOpen(false)}>
+          ×
+        </button>
         <h3>Cart Summary</h3>
         <p>Price: Rs {product.price}</p>
         <p>Tax ({taxPercent}%): Rs {taxAmount.toFixed(2)}</p>
         <p>Discount ({discountPercent}%): -Rs {discountAmount.toFixed(2)}</p>
         <hr />
-        <p><strong>Total: Rs {totalPrice.toFixed(2)}</strong></p>
-        <button className="confirm-btn" onClick={() => { setOrderSuccess(true); setCartOpen(false); }}>Confirm</button>
+        <p>
+          <strong>Total: Rs {totalPrice.toFixed(2)}</strong>
+        </p>
+        <button
+          className="confirm-btn"
+          onClick={() => {
+            setOrderSuccess(true);
+            setCartOpen(false);
+          }}
+        >
+          Confirm Order
+        </button>
       </div>
 
       {orderSuccess && (
         <div className="order-modal">
           <div className="order-modal-content">
-            <h2>Order Successfully Done!</h2>
-            <button className="confirm-btn" onClick={() => setOrderSuccess(false)}>Close</button>
+            <h2>Order Successfully Placed!</h2>
+            <button className="confirm-btn" onClick={() => setOrderSuccess(false)}>
+              Close
+            </button>
           </div>
         </div>
       )}
@@ -213,38 +264,39 @@ function ProductGrid({ title, products }) {
     <div className="container">
       <h2 className="section-title">{title}</h2>
       <div className="image-grid">
-        {products.map((p, i) => (
-          <div key={i} className="product-card">
-            <img src={p.img} alt={p.title} />
-            <h4>{p.title}</h4>
-            {p.price && <p>Rs {p.price}</p>}
-            <p>{p.desc}</p>
-          </div>
+        {products.map((p) => (
+          <Link key={p.id} to={`/product/${p.id}`} state={{ product: p }}>
+            <div className="product-card">
+              <img src={p.img} alt={p.title} />
+              <h4>{p.title}</h4>
+              {p.price && <p>Rs {p.price}</p>}
+              {p.desc && <p>{p.desc}</p>}
+            </div>
+          </Link>
         ))}
       </div>
     </div>
   );
 }
 
-// ------------------- Kundan PAGE -------------------
-const kundanProducts = [
-  { img: k1, title: "Kundan Bangles", desc: "Premium handcrafted Kundan Bangles.", link: "/kundan-bangles" },
-  { img: k2, title: "Kundan Set", desc: "Beautiful designer Kundan Set.", link: "/kundan-set" },
-  { img: k3, title: "Kundan Earrings", desc: "Elegant Kundan Earrings.", link: "/kundan-earrings" }
-];
-
+// ------------------- PAGE COMPONENTS -------------------
 function Kundan() {
+  const categoryItems = [
+    { img: k1, title: "Kundan Bangles", link: "/kundan-bangles" },
+    { img: k2, title: "Kundan Sets", link: "/kundan-set" },
+    { img: k3, title: "Kundan Earrings", link: "/kundan-earrings" },
+  ];
+
   return (
     <div className="container">
       <h2 className="section-title">Kundan Collection</h2>
       <div className="image-grid">
-        {kundanProducts.map((p, i) => (
+        {categoryItems.map((item, i) => (
           <div key={i} className="product-card">
-            <Link to={p.link}>
-              <img src={p.img} alt={p.title} />
+            <Link to={item.link}>
+              <img src={item.img} alt={item.title} />
             </Link>
-            <h4>{p.title}</h4>
-            <p>{p.desc}</p>
+            <h4>{item.title}</h4>
           </div>
         ))}
       </div>
@@ -252,66 +304,35 @@ function Kundan() {
   );
 }
 
-// ------------------- Kundan Set Page -------------------
-function KundanSetPage() {
-  const prices = [1300, 1450, 1450, 1300, 1200, 1200]; // add your different prices here
-
-  const products = [ks1, ks2, ks3, ks4, ks5, ks6].map((img, i) => ({
-    img,
-    title: `Kundan Set Piece ${i + 1}`,
-    price: prices[i],
-  }));
-
-  return <ProductGrid title="Kundan Set Collection" products={products} />;
-}
-
-// ------------------- Kundan Earrings Page (NEW) -------------------
-function KundanEarringsPage() {
-  const prices = [350, 400, 450, 500, 550, 450]; // set different prices here
-
-  const products = kundanEarrings.map((img, i) => ({
-    img,
-    title: `Kundan Earrings ${i + 1}`,
-    price: prices[i],
-  }));
-
-  return <ProductGrid title="Kundan Earrings Collection" products={products} />;
-}
-
-// ------------------- Kundan Bangles Page -------------------
 function KundanBanglesPage() {
-  const products = kundanBanglesProducts.map((x) => ({
-    img: x.img,
-    title: x.title,
-    price: x.price,
-    desc: "Premium Kundan Bangle"
-  }));
-
-  return <ProductGrid title="All Kundan Bangles" products={products} />;
+  return <ProductGrid title="Kundan Bangles" products={kundanBanglesProducts} />;
 }
-
-// ------------------- Minimal & Gifting -------------------
+function KundanSetPage() {
+  return <ProductGrid title="Kundan Sets" products={kundanSetProducts} />;
+}
+function KundanEarringsPage() {
+  return <ProductGrid title="Kundan Earrings" products={kundanEarringsProducts} />;
+}
 function Minimal() {
   return <ProductGrid title="Minimal Accessories" products={minimalProducts} />;
 }
-
 function Gifting() {
-  const products = giftingImages.map((img, i) => ({
-    img,
-    title: `Gift Item ${i + 1}`,
-    price: 250,
-    desc: "Perfect gifting choice"
-  }));
-
-  return <ProductGrid title="Bespoke & Gifting" products={products} />;
+  // return <ProductGrid title="" products={giftingImages} />;
+  return (
+     <div className="container">
+      <h2 className="section-title">Bespoke & Gifting</h2>
+   <div className="banner-bespoke">
+        <img src={bespoke} alt="Jewellery Banner" />
+      </div>
+    </div>
+  )
 }
 
-// ------------------- HOME PAGE -------------------
 function Home() {
   return (
     <div className="container">
       <div className="banner">
-        <img src={k1} alt="Jewellery Banner" />
+        <img src={banner} alt="Jewellery Banner" />
       </div>
 
       <div className="category-grid">
@@ -339,7 +360,6 @@ function App() {
   return (
     <BrowserRouter>
       <Header />
-
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/kundan" element={<Kundan />} />
@@ -350,7 +370,6 @@ function App() {
         <Route path="/gifting" element={<Gifting />} />
         <Route path="/product/:id" element={<ProductDetail />} />
       </Routes>
-
       <Footer />
     </BrowserRouter>
   );

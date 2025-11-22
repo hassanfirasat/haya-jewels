@@ -289,6 +289,17 @@ body {
   box-shadow: 0 8px 20px rgba(255, 20, 147, 0.35);
 }
 
+.banner-bespoke {
+  position: relative;
+  margin-bottom: 50px;
+}
+
+.banner-bespoke img {
+  width: 100%;
+  height: 700px;
+  object-fit: contain;
+}
+
 /* ===========================
    CART SIDEBAR (RIGHT)
    =========================== */
